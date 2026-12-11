@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { PERMS } from "../lib/perms";
+const can = (role: string, mod: string) => { const p = PERMS[role] || []; return p.includes("*") || p.includes(mod); };
+test("superadmin and admin can access everything", () => { assert.ok(can("superadmin", "staff")); assert.ok(can("admin", "analytics")); });
+test("sales cannot manage staff, content or analytics", () => { assert.ok(!can("sales", "staff")); assert.ok(!can("sales", "content")); assert.ok(!can("sales", "analytics")); assert.ok(can("sales", "leads")); });
+test("content manager can edit content but not leads", () => { assert.ok(can("content", "content")); assert.ok(!can("content", "leads")); });
+test("unknown role has no access", () => { assert.ok(!can("hacker", "leads")); });
+test("manager cannot manage staff", () => { assert.ok(!can("manager", "staff")); assert.ok(can("manager", "analytics")); });
+test("support can only use leads module", () => { assert.ok(can("support", "leads")); assert.ok(!can("support", "products")); });

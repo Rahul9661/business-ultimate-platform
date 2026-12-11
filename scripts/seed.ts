@@ -1,0 +1,20 @@
+import "dotenv/config";
+import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
+import { User, Product, Lead, Event, Setting, Content, Review, Quote, Booking } from "../lib/models";
+(async () => {
+  await mongoose.connect(process.env.MONGODB_URI!);
+  await Promise.all([User, Product, Lead, Event, Content, Review, Quote, Booking].map((m: any) => m.deleteMany({})));
+  const pw = await bcrypt.hash("Demo@12345", 10);
+  await User.insertMany(["superadmin", "admin", "manager", "sales", "content", "support"].map((r) => ({ name: r, email: `${r}@demo.local`, password: pw, role: r })));
+  await Setting.findOneAndUpdate({ key: "site" }, { value: { name: "Acme Solutions", tagline: "Reliable business services that grow with you", heroTitle: "Grow your business with Acme", color: "#4f46e5", phone: "+91 90000 00000", email: "hello@acme.demo" } }, { upsert: true });
+  await Product.insertMany([["Web Development", "Services"], ["SEO Package", "Services"], ["Industrial Pump X1", "Products"], ["Consulting Hour", "Services"]].map(([title, category], i) => ({ title, category, slug: "demo-" + i, description: "Demo description for " + title, price: "Request quote", status: "published", featured: i < 2 })));
+  await Lead.insertMany(["Aman", "Priya", "Rohit", "Sara"].map((n, i) => ({ name: n, email: n.toLowerCase() + "@example.com", message: "Demo enquiry message", status: ["new", "contacted", "quoted", "converted"][i], source: "seed" })));
+  await Event.insertMany(Array.from({ length: 200 }, (_, i) => ({ type: i % 5 ? "pageview" : "click", path: ["/", "/products", "/contact"][i % 3], device: i % 2 ? "mobile" : "desktop", at: new Date(Date.now() - Math.random() * 30 * 864e5) })));
+  await Content.insertMany([["blog", "5 ways to grow your business"], ["portfolio", "Project Alpha"], ["case", "Case study: 3x leads"], ["team", "Jane Doe, CEO"], ["testimonial", "Great service!"], ["faq", "How do I get a quote?"], ["job", "Sales Executive"], ["pricing", "Starter package"], ["industry", "Manufacturing"]].map(([type, title]) => ({ type, title, slug: title.toLowerCase().replace(/[^a-z0-9]+/g, "-"), body: "Demo content for " + title, status: "published" })));
+  await Review.insertMany([{ name: "Demo Client", rating: 5, text: "Excellent and fast service", status: "approved" }]);
+  await Quote.insertMany([{ name: "Demo Buyer", email: "buyer@example.com", details: "Need 10 units", status: "pending" }]);
+  await Booking.insertMany([{ name: "Demo Visitor", email: "visitor@example.com", date: "2027-01-10", time: "11:00", details: "Intro call", status: "pending" }]);
+  console.log("Seeded. Demo login: admin@demo.local / Demo@12345 (LOCAL ONLY — delete these users before production)");
+  process.exit(0);
+})();
